@@ -1,0 +1,92 @@
+! ============================================================
+! ADMIN-SW1 — Executive / HR / Registrar Access Switch
+! GlobalTech IT Training Institute (GITTI)
+! ============================================================
+hostname ADMIN-SW1
+no ip domain-lookup
+ip domain-name gitti.local
+service password-encryption
+security passwords min-length 10
+login block-for 60 attempts 3 within 30
+banner motd ^Authorized Access Only — GlobalTech IT Training Institute^
+
+aaa new-model
+aaa authentication login default local
+username admin privilege 15 secret G1TT1@dm1n2026!
+enable secret G1TT1@Enbl2026!
+
+vlan 10
+ name ADMIN
+vlan 20
+ name OFFICE
+vlan 30
+ name LAB
+vlan 40
+ name GUEST
+vlan 50
+ name SERVERS
+vlan 99
+ name MGMT
+
+! === MANAGEMENT ===
+interface Vlan99
+ ip address 192.168.99.21 255.255.255.0
+ no shutdown
+ip default-gateway 192.168.99.1
+
+! === UPLINK TRUNKS ===
+interface range Gig0/1, Gig0/2
+ switchport mode trunk
+ switchport trunk native vlan 99
+ ip dhcp snooping trust
+
+! === ACCESS PORTS (per PORT MAP) ===
+interface Fa0/1
+ description *** SRV-ADMIN ***
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+ switchport port-security mac-address sticky
+
+interface range Fa0/2 - 9
+ description *** ADMIN PCs & Printer ***
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+ switchport port-security mac-address sticky
+
+interface Fa0/10
+ description *** AP-Ground (VLAN 40 GUEST) ***
+ switchport mode access
+ switchport access vlan 40
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+
+! === L2 SECURITY ===
+ip dhcp snooping
+ip dhcp snooping vlan 10,20,30,40,50
+ip arp inspection vlan 10,20,30,40,50
+
+! === SSH ===
+ip access-list standard MGMT-SSH
+ permit 192.168.99.0 0.0.0.255
+ deny any log
+crypto key generate rsa modulus 2048
+ip ssh version 2
+line vty 0 4
+ access-class MGMT-SSH in
+ transport input ssh
+ login authentication default
+ exec-timeout 10 0
+
+interface range Fa0/11 - 24
+ shutdown
+
+end
+write memory

@@ -1,0 +1,58 @@
+! ============================================================
+! Edge-R1 — WAN Gateway (OSPF Area 0 + NAT/PAT)
+! DDC Corporate Campus Network
+! ============================================================
+hostname Edge-R1
+no ip domain-lookup
+ip domain-name ddc.com
+service password-encryption
+
+enable secret Cisco789!
+username netadmin privilege 15 secret Cisco789
+username admin privilege 15 secret AdminPass123
+
+! === WAN ===
+interface GigabitEthernet0/0
+ description ISP / Cloud
+ ip address dhcp
+ ip nat outside
+ no shutdown
+
+! === Transit to CORE-SW1 ===
+interface GigabitEthernet0/1
+ description CORE-SW1 Gi0/1
+ ip address 10.0.0.1 255.255.255.252
+ ip nat inside
+ no shutdown
+
+! === Transit to CORE-SW2 ===
+interface GigabitEthernet0/2
+ description CORE-SW2 Gi0/1
+ ip address 10.0.0.5 255.255.255.252
+ ip nat inside
+ no shutdown
+
+! === Default route to Internet ===
+ip route 0.0.0.0 0.0.0.0 GigabitEthernet0/0
+
+! === OSPF Area 0 ===
+router ospf 1
+ router-id 3.3.3.3
+ network 10.0.0.0 0.0.0.3 area 0
+ network 10.0.0.4 0.0.0.3 area 0
+ default-information originate
+
+! === NAT/PAT for all internal 192.168.0.0/16 ===
+access-list 1 permit 192.168.0.0 0.0.255.255
+ip nat inside source list 1 interface GigabitEthernet0/0 overload
+
+! === SSH management ===
+crypto key generate rsa modulus 1024
+ip ssh version 2
+line vty 0 4
+ transport input ssh
+ login local
+ exec-timeout 10 0
+
+end
+write memory

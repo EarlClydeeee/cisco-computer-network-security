@@ -1,0 +1,29 @@
+---
+- name: Apply security hardening to GITTI switches
+  hosts: access
+  gather_facts: no
+  tasks:
+    - name: Enable DHCP snooping globally
+      cisco.ios.ios_config:
+        lines:
+          - ip dhcp snooping
+          - ip dhcp snooping vlan 10,20,30,40,50
+          - ip arp inspection vlan 10,20,30,40,50
+
+    - name: Apply port security template to access ports
+      cisco.ios.ios_config:
+        parents: "interface {{ item }}"
+        lines:
+          - switchport port-security maximum 2
+          - switchport port-security violation restrict
+          - switchport port-security mac-address sticky
+          - spanning-tree bpduguard enable
+      loop:
+        - FastEthernet0/1
+        - FastEthernet0/2
+
+    - name: Trust uplink ports for DHCP snooping
+      cisco.ios.ios_config:
+        parents: "interface GigabitEthernet0/1"
+        lines:
+          - ip dhcp snooping trust

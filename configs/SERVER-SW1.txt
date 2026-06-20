@@ -1,0 +1,70 @@
+! ============================================================
+! SERVER-SW1 — Server Farm Access Switch
+! GlobalTech IT Training Institute (GITTI)
+! ============================================================
+hostname SERVER-SW1
+no ip domain-lookup
+ip domain-name gitti.local
+service password-encryption
+security passwords min-length 10
+login block-for 60 attempts 3 within 30
+banner motd ^Authorized Access Only — GlobalTech IT Training Institute^
+
+aaa new-model
+aaa authentication login default local
+username admin privilege 15 secret G1TT1@dm1n2026!
+enable secret G1TT1@Enbl2026!
+
+vlan 10
+ name ADMIN
+vlan 20
+ name OFFICE
+vlan 30
+ name LAB
+vlan 40
+ name GUEST
+vlan 50
+ name SERVERS
+vlan 99
+ name MGMT
+
+interface Vlan99
+ ip address 192.168.99.24 255.255.255.0
+ no shutdown
+ip default-gateway 192.168.99.1
+
+interface range Gig0/1, Gig0/2
+ switchport mode trunk
+ switchport trunk native vlan 99
+ ip dhcp snooping trust
+
+interface range Fa0/1 - 10
+ description *** SRV-DNS, WEB, MAIL, FILE, AAA, DHCP ***
+ switchport mode access
+ switchport access vlan 50
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+ switchport port-security mac-address sticky
+
+ip dhcp snooping
+ip dhcp snooping vlan 10,20,30,40,50
+ip arp inspection vlan 10,20,30,40,50
+
+ip access-list standard MGMT-SSH
+ permit 192.168.99.0 0.0.0.255
+ deny any log
+crypto key generate rsa modulus 2048
+ip ssh version 2
+line vty 0 4
+ access-class MGMT-SSH in
+ transport input ssh
+ login authentication default
+ exec-timeout 10 0
+
+interface range Fa0/11 - 24
+ shutdown
+
+end
+write memory

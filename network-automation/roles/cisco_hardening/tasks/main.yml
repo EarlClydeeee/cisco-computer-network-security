@@ -1,0 +1,23 @@
+---
+- name: Apply CIS-aligned hardening baseline
+  hosts: all
+  gather_facts: no
+  tasks:
+    - name: Management plane hardening
+      cisco.ios.ios_config:
+        lines:
+          - service password-encryption
+          - security passwords min-length 10
+          - login block-for 60 attempts 3 within 30
+          - no ip domain-lookup
+          - ip domain-name gitti.local
+          - ip ssh version 2
+          - aaa new-model
+          - aaa authentication login default local
+
+    - name: Restrict VTY to SSH from management VLANs
+      cisco.ios.ios_config:
+        parents: line vty 0 4
+        lines:
+          - transport input ssh
+          - exec-timeout 10 0

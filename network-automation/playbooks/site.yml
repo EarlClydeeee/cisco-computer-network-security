@@ -1,0 +1,4 @@
+---
+- import_playbook: 01_deploy_vlans.yml
+- import_playbook: 02_apply_security.yml
+- import_playbook: 03_backup_configs.yml

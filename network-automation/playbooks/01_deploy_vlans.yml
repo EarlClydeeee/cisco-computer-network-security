@@ -1,0 +1,21 @@
+---
+- name: Deploy VLANs to GITTI campus switches
+  hosts: core:access
+  gather_facts: no
+  tasks:
+    - name: Create VLAN database
+      cisco.ios.ios_vlans:
+        config:
+          - vlan_id: 10
+            name: ADMIN
+          - vlan_id: 20
+            name: OFFICE
+          - vlan_id: 30
+            name: LAB
+          - vlan_id: 40
+            name: GUEST
+          - vlan_id: 50
+            name: SERVERS
+          - vlan_id: 99
+            name: MGMT
+        state: merged
